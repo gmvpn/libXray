@@ -17,6 +17,7 @@ const (
 	LibXrayMethodGenerateAgeKeyPair          LibXrayMethod = "generateAgeKeyPair"
 	LibXrayMethodCountGeoData                LibXrayMethod = "countGeoData"
 	LibXrayMethodPingBatch                   LibXrayMethod = "pingBatch"
+	LibXrayMethodDownloadTest                 LibXrayMethod = "downloadTest"
 	LibXrayMethodTestXray                    LibXrayMethod = "testXray"
 	LibXrayMethodRunXray                     LibXrayMethod = "runXray"
 	LibXrayMethodStopXray                    LibXrayMethod = "stopXray"
@@ -122,4 +123,13 @@ type XrayVersionResponse struct {
 
 type GetXrayStateResponse struct {
 	Running bool `json:"running"`
+}
+
+
+type DownloadTestRequest struct {
+	URL                string `json:"url,omitempty"`
+	Proxy              string `json:"proxy,omitempty"`
+	MaxBytes           int64  `json:"maxBytes,omitempty"`
+	ResponseTimeoutMs  int64  `json:"responseTimeoutMs,omitempty"`
+	TransferTimeoutMs  int64  `json:"transferTimeoutMs,omitempty"`
 }
