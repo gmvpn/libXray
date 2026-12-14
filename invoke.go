@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/xtls/libxray/geo"
 	"github.com/xtls/libxray/nodep"
@@ -49,6 +50,8 @@ func Invoke(requestJSON string) string {
 		return invokeCountGeoData(request.Payload)
 	case LibXrayMethodPingBatch:
 		return invokePingBatch(request.Payload)
+	case LibXrayMethodDownloadTest:
+		return invokeDownloadTest(request.Payload)
 	case LibXrayMethodTestXray:
 		return invokeTestXray(request.Payload)
 	case LibXrayMethodRunXray:
@@ -250,4 +253,35 @@ func invokeRunXray(payload json.RawMessage) string {
 	}
 	err = xray.RunXray(request.XrayJson)
 	return encodeInvokeNoDataResponse(err)
+}
+
+
+func invokeDownloadTest(payload json.RawMessage) string {
+	request, err := decodePayload[DownloadTestRequest](payload)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	maxBytes := request.MaxBytes
+	if maxBytes == 0 {
+		maxBytes = 512 * 1024
+	}
+	responseTimeout := request.ResponseTimeoutMs
+	if responseTimeout == 0 {
+		responseTimeout = 10_000
+	}
+	transferTimeout := request.TransferTimeoutMs
+	if transferTimeout == 0 {
+		transferTimeout = 15_000
+	}
+	result, err := nodep.MeasureDownload(
+		request.URL,
+		request.Proxy,
+		maxBytes,
+		time.Duration(responseTimeout)*time.Millisecond,
+		time.Duration(transferTimeout)*time.Millisecond,
+	)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	return encodeInvokeResponse(&result, nil)
 }
