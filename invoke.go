@@ -52,6 +52,8 @@ func Invoke(requestJSON string) string {
 		return invokePingBatch(request.Payload)
 	case LibXrayMethodDownloadTest:
 		return invokeDownloadTest(request.Payload)
+	case LibXrayMethodCancelDownloadTest:
+		return invokeCancelDownloadTest(request.Payload)
 	case LibXrayMethodTestXray:
 		return invokeTestXray(request.Payload)
 	case LibXrayMethodRunXray:
@@ -273,7 +275,13 @@ func invokeDownloadTest(payload json.RawMessage) string {
 	if transferTimeout == 0 {
 		transferTimeout = 15_000
 	}
-	result, err := nodep.MeasureDownload(
+	ctx, cleanup, err := beginDownloadTest(request.OperationID)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	defer cleanup()
+	result, err := nodep.MeasureDownloadContext(
+		ctx,
 		request.URL,
 		request.Proxy,
 		maxBytes,
@@ -284,4 +292,14 @@ func invokeDownloadTest(payload json.RawMessage) string {
 		return encodeInvokeResponse(nil, err)
 	}
 	return encodeInvokeResponse(&result, nil)
+}
+
+
+func invokeCancelDownloadTest(payload json.RawMessage) string {
+	request, err := decodePayload[CancelDownloadTestRequest](payload)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	cancelled := cancelDownloadTest(request.OperationID)
+	return encodeInvokeResponse(&CancelDownloadTestResponse{Cancelled: cancelled}, nil)
 }
