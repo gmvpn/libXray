@@ -103,6 +103,7 @@ func MeasureDownload(
 		return result, nil
 	}
 
+	result.Success = true
 	transferStarted := time.Now()
 	var transferTimedOut atomic.Bool
 	timer := time.AfterFunc(transferTimeout, func() {
