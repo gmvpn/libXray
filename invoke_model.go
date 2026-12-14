@@ -18,6 +18,7 @@ const (
 	LibXrayMethodCountGeoData                LibXrayMethod = "countGeoData"
 	LibXrayMethodPingBatch                   LibXrayMethod = "pingBatch"
 	LibXrayMethodDownloadTest                 LibXrayMethod = "downloadTest"
+	LibXrayMethodCancelDownloadTest           LibXrayMethod = "cancelDownloadTest"
 	LibXrayMethodTestXray                    LibXrayMethod = "testXray"
 	LibXrayMethodRunXray                     LibXrayMethod = "runXray"
 	LibXrayMethodStopXray                    LibXrayMethod = "stopXray"
@@ -132,4 +133,13 @@ type DownloadTestRequest struct {
 	MaxBytes           int64  `json:"maxBytes,omitempty"`
 	ResponseTimeoutMs  int64  `json:"responseTimeoutMs,omitempty"`
 	TransferTimeoutMs  int64  `json:"transferTimeoutMs,omitempty"`
+	OperationID        string `json:"operationId,omitempty"`
+}
+
+type CancelDownloadTestRequest struct {
+	OperationID string `json:"operationId,omitempty"`
+}
+
+type CancelDownloadTestResponse struct {
+	Cancelled bool `json:"cancelled"`
 }
