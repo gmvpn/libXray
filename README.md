@@ -637,3 +637,55 @@ Start and stop Xray instances.
 # License
 
 This repository is based on the MIT License.
+
+
+### downloadTest
+
+Performs a bounded HTTP GET measurement through an optional local proxy. This is
+intended for clients that already run Xray and expose a local SOCKS inbound, so
+the measurement uses the same outbound route as the app without starting a
+second managed Xray instance.
+
+Request:
+
+```json
+{
+  "apiVersion": 3,
+  "method": "downloadTest",
+  "payload": {
+    "url": "https://speed.cloudflare.com/__down?bytes=524288",
+    "proxy": "socks5://127.0.0.1:10808",
+    "maxBytes": 524288,
+    "responseTimeoutMs": 10000,
+    "transferTimeoutMs": 15000
+  }
+}
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "success": true,
+    "completed": true,
+    "timedOut": false,
+    "httpStatus": 206,
+    "bytesRead": 524288,
+    "targetBytes": 524288,
+    "elapsedMs": 850,
+    "ttfbMs": 120,
+    "transferElapsedMs": 730,
+    "speedKbps": 701.37
+  },
+  "error": ""
+}
+```
+
+`maxBytes` is capped at 16 MiB. The default is 512 KiB;
+the default response-header timeout is 10 seconds and transfer timeout is 15
+seconds. `proxy` may be omitted for a direct request or set
+to a SOCKS5, HTTP, or HTTPS proxy URL. A response can be successful but
+incomplete: inspect `completed` and `timedOut`
+separately. `speedKbps` is calculated from bytes received and
+body-transfer time, excluding TTFB. HTTP status, byte count, TTFB, transfer
+duration and partial throughput are retained for incomplete transfers.
