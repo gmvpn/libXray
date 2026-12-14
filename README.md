@@ -667,6 +667,21 @@ Request:
 }
 ```
 
+A client may provide an `operationId` and cancel that in-flight operation
+from another thread with `cancelDownloadTest`:
+
+```json
+{
+  "apiVersion": 3,
+  "method": "cancelDownloadTest",
+  "payload": { "operationId": "test-123" }
+}
+```
+
+Cancellation closes the in-flight HTTP request and preserves any partial byte
+count and throughput already measured. Operation IDs must be unique among
+concurrent downloads in the same process.
+
 `maxBytes` is capped at 16 MiB. The default is 512 KiB;
 the default response-header timeout is 10 seconds and transfer timeout is 15
 seconds. `proxy` may be omitted for a direct request or set
