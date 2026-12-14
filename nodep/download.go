@@ -35,7 +35,21 @@ func MeasureDownload(
 	responseTimeout time.Duration,
 	transferTimeout time.Duration,
 ) (DownloadMeasurement, error) {
+	return MeasureDownloadContext(context.Background(), targetURL, proxy, maxBytes, responseTimeout, transferTimeout)
+}
+
+func MeasureDownloadContext(
+	parent context.Context,
+	targetURL string,
+	proxy string,
+	maxBytes int64,
+	responseTimeout time.Duration,
+	transferTimeout time.Duration,
+) (DownloadMeasurement, error) {
 	result := DownloadMeasurement{TargetBytes: maxBytes}
+	if parent == nil {
+		parent = context.Background()
+	}
 	parsedURL, err := url.ParseRequestURI(strings.TrimSpace(targetURL))
 	if err != nil || parsedURL.Host == "" || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") {
 		return result, errors.New("download URL must be an absolute HTTP or HTTPS URL")
@@ -73,7 +87,7 @@ func MeasureDownload(
 	defer transport.CloseIdleConnections()
 
 	client := &http.Client{Transport: transport}
-	ctx, cancel := context.WithTimeout(context.Background(), responseTimeout+transferTimeout+time.Second)
+	ctx, cancel := context.WithTimeout(parent, responseTimeout+transferTimeout+time.Second)
 	defer cancel()
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, parsedURL.String(), nil)
