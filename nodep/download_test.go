@@ -22,8 +22,8 @@ func TestMeasureDownloadCapsBodyAndReportsThroughput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !result.Success && result.Completed {
-		t.Fatal("completed result cannot be unsuccessful")
+	if !result.Success {
+		t.Fatalf("expected accepted HTTP response: %+v", result)
 	}
 	if !result.Completed || result.BytesRead != 1024 || result.TargetBytes != 1024 {
 		t.Fatalf("unexpected result: %+v", result)
