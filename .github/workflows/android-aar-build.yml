@@ -70,10 +70,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Create version tag for the built AAR
+        run: |
+          git tag -f goatvpn-speedtest-26.10.31-r1 "$GITHUB_SHA"
+          git push origin refs/tags/goatvpn-speedtest-26.10.31-r1
+
       - name: Publish versioned AAR release asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: goatvpn-speedtest-26.10.31-r1
+          target_commitish: ${{ github.sha }}
           name: GoatVPN libXray 26.10.31 RPC r1
           prerelease: true
           files: libXray.aar
