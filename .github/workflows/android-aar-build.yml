@@ -71,11 +71,21 @@ jobs:
           retention-days: 30
 
       - name: Create version tag for the built AAR
+        id: release_tag
+        if: github.event_name == 'push'
         run: |
-          git tag -f goatvpn-speedtest-26.10.31-r1 "$GITHUB_SHA"
-          git push origin refs/tags/goatvpn-speedtest-26.10.31-r1
+          tag="goatvpn-speedtest-26.10.31-r1"
+          if git ls-remote --exit-code origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists; keeping the published AAR immutable."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "created=true" >> "$GITHUB_OUTPUT"
 
       - name: Publish versioned AAR release asset
+        if: steps.release_tag.outputs.created == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: goatvpn-speedtest-26.10.31-r1
