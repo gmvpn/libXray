@@ -624,20 +624,6 @@ Verify the Xray configuration.
 
 Start and stop Xray instances.
 
-# Credits
-
-[Project X](https://github.com/XTLS/Xray-core)
-
-[VMessPing](https://github.com/v2fly/vmessping)
-
-[FreePort](https://github.com/phayes/freeport)
-
-[MetaCubeX age](https://github.com/MetaCubeX/age) (BSD 3-Clause)
-
-# License
-
-This repository is based on the MIT License.
-
 
 ### downloadTest
 
@@ -689,3 +675,20 @@ incomplete: inspect `completed` and `timedOut`
 separately. `speedKbps` is calculated from bytes received and
 body-transfer time, excluding TTFB. HTTP status, byte count, TTFB, transfer
 duration and partial throughput are retained for incomplete transfers.
+
+
+# Credits
+
+[Project X](https://github.com/XTLS/Xray-core)
+
+[VMessPing](https://github.com/v2fly/vmessping)
+
+[FreePort](https://github.com/phayes/freeport)
+
+[MetaCubeX age](https://github.com/MetaCubeX/age) (BSD 3-Clause)
+
+# License
+
+This repository is based on the MIT License.
+
+
