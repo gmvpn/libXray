@@ -36,6 +36,9 @@ func TestMeasureDownloadCapsBodyAndReportsThroughput(t *testing.T) {
 	if result.TTFBMs <= 0 || result.TransferElapsedMs <= 0 || result.SpeedKbps <= 0 {
 		t.Fatalf("missing timing/throughput fields: %+v", result)
 	}
+	if result.WarmupBytes != 256 || result.MeasuredBytes != 768 || result.WarmupElapsedMs <= 0 {
+		t.Fatalf("warm-up was not excluded from steady-state throughput: %+v", result)
+	}
 }
 
 func TestMeasureDownloadReportsShortBody(t *testing.T) {
