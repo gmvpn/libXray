@@ -24,6 +24,9 @@ type DownloadMeasurement struct {
 	ElapsedMs         int64   `json:"elapsedMs"`
 	TTFBMs            int64   `json:"ttfbMs"`
 	TransferElapsedMs int64   `json:"transferElapsedMs"`
+	WarmupBytes       int64   `json:"warmupBytes"`
+	WarmupElapsedMs   int64   `json:"warmupElapsedMs"`
+	MeasuredBytes     int64   `json:"measuredBytes"`
 	SpeedKbps         float64 `json:"speedKbps"`
 	Error             string  `json:"error,omitempty"`
 }
@@ -124,7 +127,43 @@ func MeasureDownloadContext(
 		transferTimedOut.Store(true)
 		cancel()
 	})
-	bytesRead, readErr := io.Copy(io.Discard, io.LimitReader(response.Body, maxBytes))
+
+	// Exclude connection ramp-up from steady-state throughput. End warm-up
+	// after the first second or 64 KiB (whichever comes first).
+	warmupByteLimit := maxBytes / 4
+	if warmupByteLimit > 64*1024 {
+		warmupByteLimit = 64 * 1024
+	}
+	if warmupByteLimit < 1 {
+		warmupByteLimit = 1
+	}
+	buffer := make([]byte, 32*1024)
+	var bytesRead int64
+	var measuredBytes int64
+	var warmupEndedAt time.Time
+	var readErr error
+	for bytesRead < maxBytes {
+		if err := parent.Err(); err != nil {
+			readErr = err
+			break
+		}
+		n, err := response.Body.Read(buffer[:minInt64(int64(len(buffer)), maxBytes-bytesRead)])
+		if n > 0 {
+			bytesRead += int64(n)
+			if warmupEndedAt.IsZero() {
+				if bytesRead >= warmupByteLimit || time.Since(transferStarted) >= time.Second {
+					warmupEndedAt = time.Now()
+					result.WarmupBytes = bytesRead
+				}
+			} else {
+				measuredBytes += int64(n)
+			}
+		}
+		if err != nil {
+			readErr = err
+			break
+		}
+	}
 	timer.Stop()
 	transferEnded := time.Now()
 
@@ -134,8 +173,22 @@ func MeasureDownloadContext(
 	result.TimedOut = transferTimedOut.Load() || isTimeout(readErr) ||
 		errors.Is(ctx.Err(), context.DeadlineExceeded)
 	result.Completed = bytesRead == maxBytes && !result.TimedOut && readErr == nil
-	if result.TransferElapsedMs > 0 && bytesRead > 0 {
-		result.SpeedKbps = float64(bytesRead) / 1024 / (float64(result.TransferElapsedMs) / 1000)
+
+	// If a very small/short response never reaches the warm-up boundary,
+	// fall back to the complete sample rather than returning zero throughput.
+	measuredStarted := warmupEndedAt
+	if measuredStarted.IsZero() || measuredBytes <= 0 {
+		result.WarmupBytes = 0
+		result.WarmupElapsedMs = 0
+		measuredBytes = bytesRead
+		measuredStarted = transferStarted
+	} else {
+		result.WarmupElapsedMs = positiveMillis(warmupEndedAt.Sub(transferStarted))
+	}
+	result.MeasuredBytes = measuredBytes
+	measuredElapsed := positiveMillis(transferEnded.Sub(measuredStarted))
+	if measuredElapsed > 0 && measuredBytes > 0 {
+		result.SpeedKbps = float64(measuredBytes) / 1024 / (float64(measuredElapsed) / 1000)
 		if math.IsNaN(result.SpeedKbps) || math.IsInf(result.SpeedKbps, 0) {
 			result.SpeedKbps = 0
 		}
@@ -151,6 +204,11 @@ func MeasureDownloadContext(
 		}
 	}
 	return result, nil
+}
+
+func minInt64(a, b int64) int64 {
+	if a < b { return a }
+	return b
 }
 
 func positiveMillis(duration time.Duration) int64 {
