@@ -147,7 +147,11 @@ func MeasureDownloadContext(
 			readErr = err
 			break
 		}
-		n, err := response.Body.Read(buffer[:minInt64(int64(len(buffer)), maxBytes-bytesRead)])
+		readLimit := int64(len(buffer))
+		if remaining := maxBytes - bytesRead; remaining < readLimit {
+			readLimit = remaining
+		}
+		n, err := response.Body.Read(buffer[:int(readLimit)])
 		if n > 0 {
 			previousBytes := bytesRead
 			bytesRead += int64(n)
@@ -209,11 +213,6 @@ func MeasureDownloadContext(
 		}
 	}
 	return result, nil
-}
-
-func minInt64(a, b int64) int64 {
-	if a < b { return a }
-	return b
 }
 
 func positiveMillis(duration time.Duration) int64 {
