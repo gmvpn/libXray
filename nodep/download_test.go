@@ -15,28 +15,28 @@ import (
 
 func TestMeasureDownloadCapsBodyAndReportsThroughput(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if got := r.Header.Get("Range"); got != "bytes=0-1023" {
+		if got := r.Header.Get("Range"); got != "bytes=0-262143" {
 			t.Errorf("unexpected Range header: %q", got)
 		}
 		w.WriteHeader(http.StatusPartialContent)
-		_, _ = w.Write([]byte(strings.Repeat("x", 4096)))
+		_, _ = w.Write([]byte(strings.Repeat("x", 256*1024)))
 	}))
 	defer server.Close()
 
-	result, err := MeasureDownload(server.URL, "", 1024, time.Second, time.Second)
+	result, err := MeasureDownload(server.URL, "", 256*1024, time.Second, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !result.Success {
 		t.Fatalf("expected accepted HTTP response: %+v", result)
 	}
-	if !result.Completed || result.BytesRead != 1024 || result.TargetBytes != 1024 {
+	if !result.Completed || result.BytesRead != 256*1024 || result.TargetBytes != 256*1024 {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 	if result.TTFBMs <= 0 || result.TransferElapsedMs <= 0 || result.SpeedKbps <= 0 {
 		t.Fatalf("missing timing/throughput fields: %+v", result)
 	}
-	if result.WarmupBytes != 256 || result.MeasuredBytes != 768 || result.WarmupElapsedMs <= 0 {
+	if result.WarmupBytes != 64*1024 || result.MeasuredBytes != 192*1024 || result.WarmupElapsedMs <= 0 {
 		t.Fatalf("warm-up was not excluded from steady-state throughput: %+v", result)
 	}
 }
