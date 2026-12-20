@@ -1,0 +1,95 @@
+name: Android AAR build
+
+on:
+  push:
+    branches:
+      - goatvpn-speedtest-26.10.31
+  pull_request:
+    branches:
+      - goatvpn-speedtest-ci-base
+
+permissions:
+  contents: write
+
+jobs:
+  android-aar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.3'
+          check-latest: true
+
+      - name: Install Android SDK packages
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "Android SDK root is not configured on the runner" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager was not found under $SDK_ROOT/cmdline-tools" >&2
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Build libXray Android AAR
+        run: python3 build/main.py android
+
+      - name: Upload AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: libXray-android-goatvpn-26.10.31
+          path: |
+            libXray.aar
+            libXray-sources.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create version tag for the built AAR
+        id: release_tag
+        if: github.event_name == 'push'
+        run: |
+          tag="goatvpn-speedtest-26.10.31-r1"
+          if git ls-remote --exit-code origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "Tag $tag already exists; keeping the published AAR immutable."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish versioned AAR release asset
+        if: steps.release_tag.outputs.created == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: goatvpn-speedtest-26.10.31-r1
+          target_commitish: ${{ github.sha }}
+          name: GoatVPN libXray 26.10.31 RPC r1
+          prerelease: true
+          files: libXray.aar
