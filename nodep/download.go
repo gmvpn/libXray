@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net"
 	"net/http"
@@ -168,6 +169,9 @@ func MeasureDownloadContext(
 			}
 		}
 		if err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
 			readErr = err
 			break
 		}
