@@ -158,8 +158,10 @@ func MeasureDownloadContext(
 			if warmupEndedAt.IsZero() {
 				if bytesRead >= warmupByteLimit {
 					warmupEndedAt = time.Now()
-					result.WarmupBytes = warmupByteLimit
-					measuredBytes = bytesRead - warmupByteLimit
+					// Discard the whole read that crosses the boundary so bytes
+					// measured in that read are never assigned a zero-duration window.
+					result.WarmupBytes = bytesRead
+					measuredBytes = 0
 				} else if time.Since(transferStarted) >= time.Second {
 					warmupEndedAt = time.Now()
 					result.WarmupBytes = bytesRead
