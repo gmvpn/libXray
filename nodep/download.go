@@ -149,14 +149,19 @@ func MeasureDownloadContext(
 		}
 		n, err := response.Body.Read(buffer[:minInt64(int64(len(buffer)), maxBytes-bytesRead)])
 		if n > 0 {
+			previousBytes := bytesRead
 			bytesRead += int64(n)
 			if warmupEndedAt.IsZero() {
-				if bytesRead >= warmupByteLimit || time.Since(transferStarted) >= time.Second {
+				if bytesRead >= warmupByteLimit {
+					warmupEndedAt = time.Now()
+					result.WarmupBytes = warmupByteLimit
+					measuredBytes = bytesRead - warmupByteLimit
+				} else if time.Since(transferStarted) >= time.Second {
 					warmupEndedAt = time.Now()
 					result.WarmupBytes = bytesRead
 				}
 			} else {
-				measuredBytes += int64(n)
+				measuredBytes += bytesRead - previousBytes
 			}
 		}
 		if err != nil {
